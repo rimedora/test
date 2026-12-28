@@ -388,7 +388,7 @@
     ];
 
     const REWARD_POOL = [
-      { name: "二連撃", cost: 1, type: "攻撃", dmg: 5, hits: 2, desc: "4ダメージを2回与える。" },
+      { name: "二連撃", cost: 1, type: "攻撃", dmg: 4, hits: 2, desc: "4ダメージを2回与える。" },
       { name: "鉄壁", cost: 2, type: "スキル", block: 12, desc: "ブロックを12得る。" },
       { name: "気合い", cost: 0, type: "スキル", turnBuff: 2, desc: "このターンの間、攻撃力+2。" },
       { name: "クイックドロー", cost: 1, type: "スキル", draw: 3, desc: "カードを3枚引く。" },
@@ -478,7 +478,7 @@
         hp: baseEnemy.hp,
         block: 0,
         buff: 0,
-        vulnerable: 0
+        vulnerable: 0,
         turnCount: 0
       };
       state.playerBlock = 0;
@@ -679,12 +679,6 @@
       } else if (intent.type === "debuff_weak") {
         state.playerWeak += intent.value;
         addLog(`${state.enemy.name}の威圧！プレイヤーに脱力(${intent.value}T / 与ダメ0.75倍)を付与された！`);
-      } else if (intent.type === "buff_block") {
-        intentText = `強化（攻撃力 +${intent.value}）＋ 防御（ブロック +${intent.block}）`;
-      } else if (intent.type === "debuff_vuln_block") {
-        intentText = `弱体化付与（${intent.value}T）＋ 防御（ブロック +${intent.block}）`;
-      } else if (intent.type === "debuff_weak_block") {
-        intentText = `脱力付与（${intent.value}T）＋ 防御（ブロック +${intent.block}）`;
       }
 
       if (state.playerHp <= 0) {
@@ -845,10 +839,16 @@
         intentText = `防御（ブロック +${intent.value}）`;
       } else if (intent.type === "buff") {
         intentText = `強化（攻撃力 +${intent.value}）`;
-      } else if (intent.type === "debuff") {
+      } else if (intent.type === "debuff_vuln") {
         intentText = `弱体化付与（${intent.value}ターン）`;
       } else if (intent.type === "debuff_weak") {
         intentText = `脱力付与（${intent.value}ターン）`;
+      } else if (intent.type === "buff_block") {
+        intentText = `強化（攻撃力 +${intent.value}）＋ 防御（ブロック +${intent.block}）`;
+      } else if (intent.type === "debuff_vuln_block") {
+        intentText = `弱体化付与（${intent.value}T）＋ 防御（ブロック +${intent.block}）`;
+      } else if (intent.type === "debuff_weak_block") {
+        intentText = `脱力付与（${intent.value}T）＋ 防御（ブロック +${intent.block}）`;
       }
       document.getElementById("enemyIntent").textContent = `次の行動: ${intentText}`;
 
