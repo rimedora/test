@@ -398,19 +398,19 @@
     ];
 
     const NORMAL_ENEMIES = [
-      { name: "トレント", attr: "wood", hp: 36, minAtk: 6, maxAtk: 10 },
-      { name: "スライムナイト", attr: "water", hp: 34, minAtk: 5, maxAtk: 9 },
-      { name: "フレイムインプ", attr: "fire", hp: 30, minAtk: 7, maxAtk: 11 },
-      { name: "アイアンゴーレム", attr: "ore", hp: 42, minAtk: 6, maxAtk: 9 },
-      { name: "毒キノコ", attr: "wood", hp: 28, minAtk: 7, maxAtk: 10 },
-      { name: "ブリザードウルフ", attr: "water", hp: 35, minAtk: 6, maxAtk: 11 }
+      { name: "トレント", attr: "wood", hp: 36, minAtk: 6, maxAtk: 10, blockVal: 8, buffVal: 2 },
+      { name: "スライムナイト", attr: "water", hp: 34, minAtk: 5, maxAtk: 9, blockVal: 7, buffVal: 2 },
+      { name: "フレイムインプ", attr: "fire", hp: 30, minAtk: 7, maxAtk: 11, blockVal: 6, buffVal: 2 },
+      { name: "アイアンゴーレム", attr: "ore", hp: 42, minAtk: 6, maxAtk: 9, blockVal: 10, buffVal: 2 },
+      { name: "毒キノコ", attr: "wood", hp: 28, minAtk: 7, maxAtk: 10, blockVal: 6, buffVal: 2 },
+      { name: "ブリザードウルフ", attr: "water", hp: 35, minAtk: 6, maxAtk: 11, blockVal: 7, buffVal: 2 }
     ];
 
     const BOSS_ENEMIES = [
-      { name: "世界樹の守護者", attr: "wood", hp: 85, minAtk: 9, maxAtk: 15 },
-      { name: "リヴァイアサン", attr: "water", hp: 80, minAtk: 10, maxAtk: 16 },
-      { name: "インフェルノドラゴン", attr: "fire", hp: 78, minAtk: 11, maxAtk: 17 },
-      { name: "アダマンタイト巨兵", attr: "ore", hp: 92, minAtk: 9, maxAtk: 14 }
+      { name: "世界樹の守護者", attr: "wood", hp: 85, minAtk: 9, maxAtk: 15, blockVal: 14, buffVal: 3 },
+      { name: "リヴァイアサン", attr: "water", hp: 80, minAtk: 10, maxAtk: 16, blockVal: 12, buffVal: 3 },
+      { name: "インフェルノドラゴン", attr: "fire", hp: 78, minAtk: 11, maxAtk: 17, blockVal: 10, buffVal: 3 },
+      { name: "アダマンタイト巨兵", attr: "ore", hp: 92, minAtk: 9, maxAtk: 14, blockVal: 16, buffVal: 3 }
     ];
 
     let state = {};
@@ -452,6 +452,8 @@
         playerBlock: 0,
         playerBuff: 0,
         turnBuff: 0,
+        playerVulnerable: 0,
+        playerWeak: 0,
         activeKillers: [],
         energy: 3,
         maxEnergy: 3,
@@ -461,7 +463,7 @@
         discardPile: [],
         potions,
         enemy: null,
-        enemyIntent: 0
+        enemyIntent: null
       };
 
       addLog("5連戦スタート！初期ポーションを3つ獲得しました。");
@@ -475,11 +477,14 @@
         maxHp: baseEnemy.hp,
         hp: baseEnemy.hp,
         block: 0,
+        buff: 0,
         vulnerable: 0
       };
       state.playerBlock = 0;
       state.playerBuff = 0;
       state.turnBuff = 0;
+      state.playerVulnerable = 0;
+      state.playerWeak = 0;
       state.activeKillers = [];
       state.drawPile = shuffle(state.masterDeck.map(c => ({ ...c })));
       state.hand = [];
@@ -492,7 +497,19 @@
 
     function rollEnemyIntent() {
       const e = state.enemy;
-      state.enemyIntent = Math.floor(Math.random() * (e.maxAtk - e.minAtk + 1)) + e.minAtk;
+      const r = Math.random();
+      if (r < 0.5) {
+        const atk = Math.floor(Math.random() * (e.maxAtk - e.minAtk + 1)) + e.minAtk;
+        state.enemyIntent = { type: "attack", value: atk };
+      } else if (r < 0.7) {
+        state.enemyIntent = { type: "block", value: e.blockVal };
+      } else if (r < 0.85) {
+        state.enemyIntent = { type: "buff", value: e.buffVal };
+      } else if (r < 0.93) {
+        state.enemyIntent = { type: "debuff_vuln", value: 2 };
+      } else {
+        state.enemyIntent = { type: "debuff_weak", value: 2 };
+      }
     }
 
     function startPlayerTurn() {
@@ -526,18 +543,29 @@
         const hits = card.hits || 1;
         const isKiller = state.activeKillers.includes(state.enemy.attr);
         const isVulnerable = state.enemy.vulnerable > 0;
+        const isWeak = state.playerWeak > 0;
         const killerMult = isKiller ? 1.25 : 1;
         const vulnMult = isVulnerable ? 1.25 : 1;
-        const perHitDmg = Math.round((card.dmg + state.playerBuff + state.turnBuff) * killerMult * vulnMult);
+        const weakMult = isWeak ? 0.75 : 1;
+        const perHitDmg = Math.round((card.dmg + state.playerBuff + state.turnBuff) * killerMult * vulnMult * weakMult);
 
+        let totalHpLost = 0;
+        let totalBlocked = 0;
         for (let i = 0; i < hits; i++) {
-          state.enemy.hp = Math.max(0, state.enemy.hp - perHitDmg);
+          const blocked = Math.min(state.enemy.block, perHitDmg);
+          state.enemy.block -= blocked;
+          const hpDmg = perHitDmg - blocked;
+          state.enemy.hp = Math.max(0, state.enemy.hp - hpDmg);
+          totalBlocked += blocked;
+          totalHpLost += hpDmg;
         }
         const notes = [];
         if (isKiller) notes.push("特攻1.25倍");
         if (isVulnerable) notes.push("弱体化1.25倍");
-        const noteText = notes.length > 0 ? `（${notes.join("・")}！）` : "";
-        addLog(`「${card.name}」で${state.enemy.name}に${perHitDmg * hits}ダメージ${noteText}`);
+        if (isWeak) notes.push("脱力0.75倍");
+        if (totalBlocked > 0) notes.push(`${totalBlocked}ブロック`);
+        const noteText = notes.length > 0 ? `（${notes.join("・")}）` : "";
+        addLog(`「${card.name}」で${state.enemy.name}に${totalHpLost}ダメージ${noteText}`);
       }
       if (card.block) {
         state.playerBlock += card.block;
@@ -595,17 +623,36 @@
       state.discardPile.push(...state.hand);
       state.hand = [];
 
-      const dmg = Math.max(0, state.enemyIntent - state.playerBlock);
-      state.playerHp = Math.max(0, state.playerHp - dmg);
-      addLog(`${state.enemy.name}の攻撃！${state.enemyIntent}ダメージ（実ダメージ: ${dmg}）`);
+      // 敵のターン開始時に敵の前ターン残ブロックをリセット
+      state.enemy.block = 0;
+      const intent = state.enemyIntent;
+
+      if (intent.type === "attack") {
+        const baseAtk = intent.value + state.enemy.buff;
+        const isVuln = state.playerVulnerable > 0;
+        const finalAtk = Math.round(baseAtk * (isVuln ? 1.25 : 1));
+        const dmg = Math.max(0, finalAtk - state.playerBlock);
+        state.playerHp = Math.max(0, state.playerHp - dmg);
+        const vulnNote = isVuln ? "（弱体化1.25倍）" : "";
+        addLog(`${state.enemy.name}の攻撃！${finalAtk}ダメージ${vulnNote}（実ダメージ: ${dmg}）`);
+      } else if (intent.type === "block") {
+        state.enemy.block += intent.value;
+        addLog(`${state.enemy.name}は身を固め、ブロックを${intent.value}得た！`);
+      } else if (intent.type === "buff") {
+        state.enemy.buff += intent.value;
+        addLog(`${state.enemy.name}は力を溜めた！攻撃力が+${intent.value}上がった！`);
+      } else if (intent.type === "debuff") {
+        state.playerVulnerable += intent.value;
+        addLog(`${state.enemy.name}の呪いの波動！プレイヤーに弱体化(${intent.value}T)を付与された！`);
+      }
 
       if (state.playerHp <= 0) {
         showEndModal("敗北…", `${state.stage + 1}戦目で倒れてしまった。もう一度挑戦しよう！`);
         return;
       }
-      if (state.enemy.vulnerable > 0) {
-        state.enemy.vulnerable -= 1;
-      }
+
+      if (state.enemy.vulnerable > 0) state.enemy.vulnerable -= 1;
+      if (state.playerVulnerable > 0) state.playerVulnerable -= 1;
 
       rollEnemyIntent();
       startPlayerTurn();
@@ -634,7 +681,6 @@
       const healAmount = Math.round(state.playerMaxHp * 0.3);
       const isFullHp = state.playerHp >= state.playerMaxHp;
 
-      // 選択肢1：体力回復
       const healEl = document.createElement("div");
       healEl.className = "card heal-card" + (isFullHp ? " disabled" : "");
       healEl.innerHTML = `
@@ -655,7 +701,6 @@
       };
       container.appendChild(healEl);
 
-      // 選択肢2〜4：報酬カード3枚
       const choices = shuffle(REWARD_POOL).slice(0, 3);
       choices.forEach(card => {
         const el = document.createElement("div");
@@ -723,7 +768,9 @@
 
       document.getElementById("playerHpText").textContent = `HP: ${state.playerHp} / ${state.playerMaxHp}`;
       document.getElementById("playerHpBar").style.width = `${(state.playerHp / state.playerMaxHp) * 100}%`;
-      document.getElementById("playerBlockText").textContent = `ブロック: ${state.playerBlock}`;
+      const pVulnText = state.playerVulnerable > 0 ? ` / 弱体化: 残り${state.playerVulnerable}T` : "";
+      document.getElementById("playerBlockText").textContent = `ブロック: ${state.playerBlock}${pVulnText}`;
+
       const buffs = [];
       if (state.playerBuff > 0) buffs.push(`攻撃力+${state.playerBuff}`);
       if (state.turnBuff > 0) buffs.push(`今ターン攻撃力+${state.turnBuff}`);
@@ -737,9 +784,26 @@
       badge.className = `attr-badge ${ATTRS[e.attr].cls}`;
       document.getElementById("enemyHpText").textContent = `HP: ${e.hp} / ${e.maxHp}`;
       document.getElementById("enemyHpBar").style.width = `${(e.hp / e.maxHp) * 100}%`;
-      const vulnText = e.vulnerable > 0 ? ` / 弱体化: 残り${e.vulnerable}T` : "";
-      document.getElementById("enemyBlockText").textContent = `ブロック: ${e.block}${vulnText}`;
-      document.getElementById("enemyIntent").textContent = `次の行動: 攻撃 ${state.enemyIntent} ダメージ`;
+
+      const eStatus = [];
+      if (e.buff > 0) eStatus.push(`攻撃力+${e.buff}`);
+      if (e.vulnerable > 0) eStatus.push(`弱体化: 残り${e.vulnerable}T`);
+      const eStatusText = eStatus.length > 0 ? ` / ${eStatus.join(" / ")}` : "";
+      document.getElementById("enemyBlockText").textContent = `ブロック: ${e.block}${eStatusText}`;
+
+      const intent = state.enemyIntent;
+      let intentText = "";
+      if (intent.type === "attack") {
+        const expected = Math.round((intent.value + e.buff) * (state.playerVulnerable > 0 ? 1.25 : 1));
+        intentText = `攻撃 ${expected} ダメージ`;
+      } else if (intent.type === "block") {
+        intentText = `防御（ブロック +${intent.value}）`;
+      } else if (intent.type === "buff") {
+        intentText = `強化（攻撃力 +${intent.value}）`;
+      } else if (intent.type === "debuff") {
+        intentText = `弱体化付与（${intent.value}ターン）`;
+      }
+      document.getElementById("enemyIntent").textContent = `次の行動: ${intentText}`;
 
       document.getElementById("energyText").textContent = `エナジー: ${state.energy} / ${state.maxEnergy}`;
       document.getElementById("pileInfo").textContent = `山札: ${state.drawPile.length} | 捨札: ${state.discardPile.length}`;
