@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5連戦カードゲーム（シャッフルタイム＆特攻ポーション）</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --heal: #22c55e;
+      --block: #3b82f6;
+      --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+    .game-container {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .title { font-weight: bold; font-size: 1.1rem; }
+    .stage-badge {
+      background: #334155;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+    }
+    .potions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .potion-btn {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: transform 0.1s, border-color 0.2s;
+    }
+    .potion-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .potion-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .arena {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+    @media (max-width: 600px) {
+      .arena { grid-template-columns: 1fr; }
+    }
+    .unit-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .unit-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .attr-badge {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: bold;
+    }
+    .attr-wood { background: #166534; color: #dcfce7; }
+    .attr-water { background: #1d4ed8; color: #dbeafe; }
+    .attr-fire { background: #b91c1c; color: #fee2e2; }
+    .attr-ore { background: #78350f; color: #fef3c7; }
+    .hp-bar-bg {
+      width: 100%;
+      height: 16px;
+      background: #334155;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    .hp-bar-fill {
+      height: 100%;
+      background: var(--danger);
+      transition: width 0.25s;
+    }
+    .hp-bar-fill.player { background: var(--heal); }
+    .stats-row {
+      display: flex;
+      gap: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .intent {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      color: var(--gold);
+      font-weight: bold;
+    }
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .energy {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: var(--accent);
+    }
+    .btn {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { opacity: 0.9; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary { background: #475569; color: var(--text); }
+    .hand {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      min-height: 150px;
+    }
+    .card {
+      width: 145px;
+      background: #1e293b;
+      border: 2px solid #475569;
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.12s, border-color 0.2s, opacity 0.2s;
+    }
+    .card:hover:not(.disabled):not(.selected) {
+      transform: translateY(-6px);
+      border-color: var(--accent);
+    }
+    .card.heal-card {
+      border-color: #166534;
+      background: #0f291e;
+    }
+    .card.heal-card:hover:not(.disabled):not(.selected) {
+      border-color: var(--heal);
+    }
+    .card.selected {
+      opacity: 0.45;
+      border-color: var(--gold);
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .card.disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .card-cost {
+      background: var(--accent);
+      color: #0f172a;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 0.85rem;
+    }
+    .card-cost.heal-icon {
+      background: var(--heal);
+      color: #052e16;
+    }
+    .card-type { font-size: 0.72rem; color: var(--muted); }
+    .card-name { font-weight: bold; font-size: 0.95rem; margin-bottom: 6px; }
+    .card-desc { font-size: 0.8rem; color: #cbd5e1; line-height: 1.35; }
+    .log {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      height: 95px;
+      overflow-y: auto;
+    }
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 10;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      max-width: 720px;
+      width: 100%;
+      text-align: center;
+    }
+    .reward-cards {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 18px 0;
+    }
+    .pick-counter {
+      color: var(--gold);
+      font-weight: bold;
+      font-size: 1rem;
+      margin: 8px 0 0;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <div class="header">
+      <div class="title">5連戦カードゲーム</div>
+      <div class="stage-badge" id="stageBadge">1戦目 / 5戦</div>
+      <div class="potions" id="potionList"></div>
+    </div>
+
+    <div class="arena">
+      <div class="unit-box">
+        <div class="unit-header">
+          <strong>プレイヤー</strong>
+          <span style="font-size:0.8rem;color:var(--muted);" id="playerBuffText">バフなし</span>
+        </div>
+        <div class="hp-bar-bg"><div class="hp-bar-fill player" id="playerHpBar"></div></div>
+        <div class="stats-row">
+          <span id="playerHpText">HP: 80 / 80</span>
+          <span id="playerBlockText">ブロック: 0</span>
+        </div>
+      </div>
+
+      <div class="unit-box">
+        <div class="unit-header">
+          <strong id="enemyName">敵</strong>
+          <span class="attr-badge" id="enemyAttrBadge">属性</span>
+        </div>
+        <div class="hp-bar-bg"><div class="hp-bar-fill" id="enemyHpBar"></div></div>
+        <div class="stats-row">
+          <span id="enemyHpText">HP: 0 / 0</span>
+          <span id="enemyBlockText">ブロック: 0</span>
+        </div>
+        <div class="intent" id="enemyIntent">次の行動: -</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="energy" id="energyText">エナジー: 3 / 3</div>
+      <div style="font-size:0.85rem;color:var(--muted);" id="pileInfo">山札: 0 | 捨札: 0</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="endTurnBtn">ターン終了</button>
+        <button class="btn btn-secondary" id="restartBtn">リスタート</button>
+      </div>
+    </div>
+
+    <div class="hand" id="hand"></div>
+    <div class="log" id="log"></div>
+  </div>
+
+  <!-- シャッフルタイムモーダル -->
+  <div class="modal" id="shuffleModal">
+    <div class="modal-content">
+      <h2>シャッフルタイム！</h2>
+      <p style="color:var(--muted);font-size:0.95rem;">
+        「体力回復」と「カード3枚」の4つから<strong>2つ</strong>を選んでください。<br>
+        選択後、デッキをシャッフルして次の戦いへ進みます。
+      </p>
+      <div class="pick-counter" id="pickCounter">あと 2 つ選択できます</div>
+      <div class="reward-cards" id="rewardChoices"></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="skipRewardBtn">残りをスキップして進む</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ゲーム終了モーダル -->
+  <div class="modal" id="endModal">
+    <div class="modal-content">
+      <h2 id="endTitle">ゲーム終了</h2>
+      <p id="endMessage" style="color:var(--muted);"></p>
+      <button class="btn" id="playAgainBtn">もう一度遊ぶ</button>
+    </div>
+  </div>
+
+  <script>
+    const ATTRS = {
+      wood: { label: "木", cls: "attr-wood" },
+      water: { label: "水", cls: "attr-water" },
+      fire: { label: "炎", cls: "attr-fire" },
+      ore: { label: "鉱石", cls: "attr-ore" }
+    };
+    
+    const ALL_POTIONS = [
+      { id: "wood", name: "木特攻ポーション", desc: "この戦闘中、木属性へのダメージ1.25倍", type: "killer", target: "wood", multiplier: 1.25 },
+      { id: "water", name: "水特攻ポーション", desc: "この戦闘中、水属性へのダメージ1.25倍", type: "killer", target: "water", multiplier: 1.25 },
+      { id: "fire", name: "炎特攻ポーション", desc: "この戦闘中、炎属性へのダメージ1.25倍", type: "killer", target: "fire", multiplier: 1.25 },
+      { id: "ore", name: "鉱石特攻ポーション", desc: "この戦闘中、鉱石属性へのダメージ1.25倍", type: "killer", target: "ore", multiplier: 1.25 },
+      { id: "buff", name: "自己バフポーション", desc: "この戦闘中、攻撃力+3", type: "buff", value: 3 }
+    ];
+
+    const STARTER_DECK = [
+      { name: "ストライク", cost: 1, type: "攻撃", dmg: 6, desc: "6ダメージを与える。" },
+      { name: "ストライク", cost: 1, type: "攻撃", dmg: 6, desc: "6ダメージを与える。" },
+      { name: "ストライク", cost: 1, type: "攻撃", dmg: 6, desc: "6ダメージを与える。" },
+      { name: "ストライク", cost: 1, type: "攻撃", dmg: 6, desc: "6ダメージを与える。" },
+      { name: "ストライク", cost: 1, type: "攻撃", dmg: 6, desc: "6ダメージを与える。" },
+      { name: "ディフェンド", cost: 1, type: "スキル", block: 5, desc: "ブロックを5得る。" },
+      { name: "ディフェンド", cost: 1, type: "スキル", block: 5, desc: "ブロックを5得る。" },
+      { name: "ディフェンド", cost: 1, type: "スキル", block: 5, desc: "ブロックを5得る。" },
+      { name: "ディフェンド", cost: 1, type: "スキル", block: 5, desc: "ブロックを5得る。" },
+      { name: "強打", cost: 2, type: "攻撃", dmg: 12, desc: "12ダメージを与える。" }
+    ];
+
+    const REWARD_POOL = [
+      { name: "二連撃", cost: 1, type: "攻撃", dmg: 5, hits: 2, desc: "5ダメージを2回与える。" },
+      { name: "鉄壁", cost: 2, type: "スキル", block: 14, desc: "ブロックを14得る。" },
+      { name: "気合い", cost: 1, type: "スキル", buff: 2, desc: "この戦闘中、攻撃力+2。" },
+      { name: "クイックドロー", cost: 1, type: "スキル", draw: 2, desc: "カードを2枚引く。" },
+      { name: "ヘビーアタック", cost: 2, type: "攻撃", dmg: 18, desc: "18ダメージを与える。" },
+      { name: "攻守一体", cost: 1, type: "攻撃", dmg: 6, block: 5, desc: "6ダメージ与え、ブロックを5得る。" },
+      { name: "瞑想", cost: 0, type: "スキル", energy: 1, desc: "エナジーを1得る。" }
+    ];
+
+    const NORMAL_ENEMIES = [
+      { name: "トレント", attr: "wood", hp: 36, minAtk: 6, maxAtk: 10 },
+      { name: "スライムナイト", attr: "water", hp: 34, minAtk: 5, maxAtk: 9 },
+      { name: "フレイムインプ", attr: "fire", hp: 30, minAtk: 7, maxAtk: 11 },
+      { name: "アイアンゴーレム", attr: "ore", hp: 42, minAtk: 6, maxAtk: 9 },
+      { name: "毒キノコ", attr: "wood", hp: 28, minAtk: 7, maxAtk: 10 },
+      { name: "ブリザードウルフ", attr: "water", hp: 35, minAtk: 6, maxAtk: 11 }
+    ];
+
+    const BOSS_ENEMIES = [
+      { name: "世界樹の守護者", attr: "wood", hp: 85, minAtk: 9, maxAtk: 15 },
+      { name: "リヴァイアサン", attr: "water", hp: 80, minAtk: 10, maxAtk: 16 },
+      { name: "インフェルノドラゴン", attr: "fire", hp: 78, minAtk: 11, maxAtk: 17 },
+      { name: "アダマンタイト巨兵", attr: "ore", hp: 92, minAtk: 9, maxAtk: 14 }
+    ];
+
+    let state = {};
+    let shufflePicksLeft = 0;
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function addLog(msg) {
+      const log = document.getElementById("log");
+      const p = document.createElement("div");
+      p.textContent = "• " + msg;
+      log.appendChild(p);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function initGame() {
+      document.getElementById("log").innerHTML = "";
+      document.getElementById("shuffleModal").classList.remove("active");
+      document.getElementById("endModal").classList.remove("active");
+
+      const stageEnemies = shuffle(NORMAL_ENEMIES).slice(0, 4);
+      const boss = shuffle(BOSS_ENEMIES)[0];
+      stageEnemies.push(boss);
+
+      const potions = shuffle(ALL_POTIONS).slice(0, 3).map(p => ({ ...p, used: false }));
+
+      state = {
+        stage: 0,
+        enemies: stageEnemies,
+        playerMaxHp: 80,
+        playerHp: 80,
+        playerBlock: 0,
+        playerBuff: 0,
+        activeKillers: [],
+        energy: 3,
+        maxEnergy: 3,
+        masterDeck: STARTER_DECK.map(c => ({ ...c })),
+        drawPile: [],
+        hand: [],
+        discardPile: [],
+        potions,
+        enemy: null,
+        enemyIntent: 0
+      };
+
+      addLog("5連戦スタート！初期ポーションを3つ獲得しました。");
+      startBattle();
+    }
+
+    function startBattle() {
+      const baseEnemy = state.enemies[state.stage];
+      state.enemy = {
+        ...baseEnemy,
+        maxHp: baseEnemy.hp,
+        hp: baseEnemy.hp,
+        block: 0
+      };
+      state.playerBlock = 0;
+      state.playerBuff = 0;
+      state.activeKillers = [];
+      state.drawPile = shuffle(state.masterDeck.map(c => ({ ...c })));
+      state.hand = [];
+      state.discardPile = [];
+
+      rollEnemyIntent();
+      addLog(`${state.stage + 1}戦目：${state.enemy.name}（${ATTRS[state.enemy.attr].label}属性）が現れた！`);
+      startPlayerTurn();
+    }
+
+    function rollEnemyIntent() {
+      const e = state.enemy;
+      state.enemyIntent = Math.floor(Math.random() * (e.maxAtk - e.minAtk + 1)) + e.minAtk;
+    }
+
+    function startPlayerTurn() {
+      state.playerBlock = 0;
+      state.energy = state.maxEnergy;
+      drawCards(5);
+      render();
+    }
+
+    function drawCards(count) {
+      for (let i = 0; i < count; i++) {
+        if (state.drawPile.length === 0) {
+          if (state.discardPile.length === 0) break;
+          state.drawPile = shuffle(state.discardPile);
+          state.discardPile = [];
+        }
+        state.hand.push(state.drawPile.pop());
+      }
+    }
+
+    function playCard(index) {
+      const card = state.hand[index];
+      if (!card || card.cost > state.energy) return;
+
+      state.energy -= card.cost;
+      state.hand.splice(index, 1);
+      state.discardPile.push(card);
+
+      if (card.dmg) {
+        const hits = card.hits || 1;
+        const isKiller = state.activeKillers.includes(state.enemy.attr);
+        const multiplier = isKiller ? 1.25 : 1;
+        const perHitDmg = Math.round((card.dmg + state.playerBuff) * multiplier);
+
+        for (let i = 0; i < hits; i++) {
+          state.enemy.hp = Math.max(0, state.enemy.hp - perHitDmg);
+        }
+        const killerNote = isKiller ? "（特攻1.25倍！）" : "";
+        addLog(`「${card.name}」で${state.enemy.name}に${perHitDmg * hits}ダメージ${killerNote}`);
+      }
+      if (card.block) {
+        state.playerBlock += card.block;
+        addLog(`「${card.name}」でブロックを${card.block}得た。`);
+      }
+      if (card.buff) {
+        state.playerBuff += card.buff;
+        addLog(`「${card.name}」で攻撃力が+${card.buff}上がった！`);
+      }
+      if (card.draw) {
+        drawCards(card.draw);
+        addLog(`「${card.name}」でカードを${card.draw}枚引いた。`);
+      }
+      if (card.energy) {
+        state.energy += card.energy;
+        addLog(`「${card.name}」でエナジーを${card.energy}得た。`);
+      }
+
+      checkBattleEnd();
+      render();
+    }
+
+    function usePotion(index) {
+      const p = state.potions[index];
+      if (!p || p.used) return;
+      p.used = true;
+
+      if (p.type === "killer") {
+        if (!state.activeKillers.includes(p.target)) {
+          state.activeKillers.push(p.target);
+        }
+        if (state.enemy.attr === p.target) {
+          addLog(`${p.name}を使用！この戦闘中、${ATTRS[p.target].label}属性へのダメージが1.25倍！`);
+        } else {
+          addLog(`${p.name}を使用したが、現在の敵は${ATTRS[state.enemy.attr].label}属性のため効果がない…。`);
+        }
+      } else if (p.type === "buff") {
+        state.playerBuff += p.value;
+        addLog(`${p.name}を使用！この戦闘中、攻撃力+${p.value}！`);
+      }
+
+      checkBattleEnd();
+      render();
+    }
+    
+    function endPlayerTurn() {
+      state.discardPile.push(...state.hand);
+      state.hand = [];
+
+      const dmg = Math.max(0, state.enemyIntent - state.playerBlock);
+      state.playerHp = Math.max(0, state.playerHp - dmg);
+      addLog(`${state.enemy.name}の攻撃！${state.enemyIntent}ダメージ（実ダメージ: ${dmg}）`);
+
+      if (state.playerHp <= 0) {
+        showEndModal("敗北…", `${state.stage + 1}戦目で倒れてしまった。もう一度挑戦しよう！`);
+        return;
+      }
+
+      rollEnemyIntent();
+      startPlayerTurn();
+    }
+
+    function checkBattleEnd() {
+      if (state.enemy.hp <= 0) {
+        addLog(`${state.enemy.name}を撃破した！`);
+        if (state.stage === 4) {
+          showEndModal("5連戦クリア！", "ボスを撃破して見事5連戦を制覇しました！");
+        } else {
+          openShuffleTime();
+        }
+      }
+    }
+
+    function openShuffleTime() {
+      const modal = document.getElementById("shuffleModal");
+      const container = document.getElementById("rewardChoices");
+      const counter = document.getElementById("pickCounter");
+      container.innerHTML = "";
+
+      shufflePicksLeft = 2;
+      counter.textContent = `あと ${shufflePicksLeft} つ選択できます`;
+
+      const healAmount = Math.round(state.playerMaxHp * 0.3);
+      const isFullHp = state.playerHp >= state.playerMaxHp;
+
+      // 選択肢1：体力回復
+      const healEl = document.createElement("div");
+      healEl.className = "card heal-card" + (isFullHp ? " disabled" : "");
+      healEl.innerHTML = `
+        <div class="card-top">
+          <div class="card-cost heal-icon">+</div>
+          <div class="card-type">回復</div>
+        </div>
+        <div class="card-name">体力回復</div>
+        <div class="card-desc">${isFullHp ? "HPは満タンです。" : `HPを${healAmount}回復する（最大HPの30%）。`}</div>
+      `;
+      healEl.onclick = () => {
+        if (shufflePicksLeft <= 0 || healEl.classList.contains("selected") || isFullHp) return;
+        const before = state.playerHp;
+        state.playerHp = Math.min(state.playerMaxHp, state.playerHp + healAmount);
+        addLog(`シャッフルタイム：HPを${state.playerHp - before}回復した。`);
+        healEl.classList.add("selected");
+        handleShufflePick();
+      };
+      container.appendChild(healEl);
+
+      // 選択肢2〜4：報酬カード3枚
+      const choices = shuffle(REWARD_POOL).slice(0, 3);
+      choices.forEach(card => {
+        const el = document.createElement("div");
+        el.className = "card";
+        el.innerHTML = `
+          <div class="card-top">
+            <div class="card-cost">${card.cost}</div>
+            <div class="card-type">${card.type}</div>
+          </div>
+          <div class="card-name">${card.name}</div>
+          <div class="card-desc">${card.desc}</div>
+        `;
+        el.onclick = () => {
+          if (shufflePicksLeft <= 0 || el.classList.contains("selected")) return;
+          state.masterDeck.push({ ...card });
+          addLog(`シャッフルタイム：「${card.name}」を獲得した。`);
+          el.classList.add("selected");
+          handleShufflePick();
+        };
+        container.appendChild(el);
+      });
+
+      modal.classList.add("active");
+    }
+
+    function handleShufflePick() {
+      shufflePicksLeft -= 1;
+      const counter = document.getElementById("pickCounter");
+      if (shufflePicksLeft <= 0) {
+        addLog("デッキをシャッフルして次の戦いへ！");
+        proceedNextStage();
+      } else {
+        counter.textContent = `あと ${shufflePicksLeft} つ選択できます`;
+        render();
+      }
+    }
+
+    function proceedNextStage() {
+      document.getElementById("shuffleModal").classList.remove("active");
+      state.stage += 1;
+      startBattle();
+    }
+
+    function showEndModal(title, msg) {
+      document.getElementById("endTitle").textContent = title;
+      document.getElementById("endMessage").textContent = msg;
+      document.getElementById("endModal").classList.add("active");
+    }
+
+    function render() {
+      const stageLabel = state.stage === 4 ? "ボス戦 / 5戦" : `${state.stage + 1}戦目 / 5戦`;
+      document.getElementById("stageBadge").textContent = stageLabel;
+
+      const pList = document.getElementById("potionList");
+      pList.innerHTML = "";
+      state.potions.forEach((p, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "potion-btn";
+        btn.textContent = p.used ? `${p.name}(使用済)` : p.name;
+        btn.title = p.desc;
+        btn.disabled = p.used;
+        btn.onclick = () => usePotion(idx);
+        pList.appendChild(btn);
+      });
+
+      document.getElementById("playerHpText").textContent = `HP: ${state.playerHp} / ${state.playerMaxHp}`;
+      document.getElementById("playerHpBar").style.width = `${(state.playerHp / state.playerMaxHp) * 100}%`;
+      document.getElementById("playerBlockText").textContent = `ブロック: ${state.playerBlock}`;
+      const buffs = [];
+      if (state.playerBuff > 0) buffs.push(`攻撃力+${state.playerBuff}`);
+      if (state.activeKillers.includes(state.enemy.attr)) buffs.push(`${ATTRS[state.enemy.attr].label}特攻1.25倍`);
+      document.getElementById("playerBuffText").textContent = buffs.length > 0 ? buffs.join(" / ") : "バフなし";
+
+      const e = state.enemy;
+      document.getElementById("enemyName").textContent = e.name;
+      const badge = document.getElementById("enemyAttrBadge");
+      badge.textContent = `${ATTRS[e.attr].label}属性`;
+      badge.className = `attr-badge ${ATTRS[e.attr].cls}`;
+      document.getElementById("enemyHpText").textContent = `HP: ${e.hp} / ${e.maxHp}`;
+      document.getElementById("enemyHpBar").style.width = `${(e.hp / e.maxHp) * 100}%`;
+      document.getElementById("enemyBlockText").textContent = `ブロック: ${e.block}`;
+      document.getElementById("enemyIntent").textContent = `次の行動: 攻撃 ${state.enemyIntent} ダメージ`;
+
+      document.getElementById("energyText").textContent = `エナジー: ${state.energy} / ${state.maxEnergy}`;
+      document.getElementById("pileInfo").textContent = `山札: ${state.drawPile.length} | 捨札: ${state.discardPile.length}`;
+
+      const handEl = document.getElementById("hand");
+      handEl.innerHTML = "";
+      state.hand.forEach((card, idx) => {
+        const el = document.createElement("div");
+        el.className = "card" + (card.cost > state.energy ? " disabled" : "");
+        el.innerHTML = `
+          <div class="card-top">
+            <div class="card-cost">${card.cost}</div>
+            <div class="card-type">${card.type}</div>
+          </div>
+          <div class="card-name">${card.name}</div>
+          <div class="card-desc">${card.desc}</div>
+        `;
+        el.onclick = () => playCard(idx);
+        handEl.appendChild(el);
+      });
+    }
+
+    document.getElementById("endTurnBtn").onclick = endPlayerTurn;
+    document.getElementById("restartBtn").onclick = initGame;
+    document.getElementById("playAgainBtn").onclick = initGame;
+    document.getElementById("skipRewardBtn").onclick = () => {
+      addLog("シャッフルタイム：残りの報酬をスキップしてデッキをシャッフルした。");
+      proceedNextStage();
+    };
+
+    initGame();
+  </script>
+</body>
+</html>
