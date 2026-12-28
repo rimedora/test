@@ -338,10 +338,10 @@
     <div class="modal-content">
       <h2>シャッフルタイム！</h2>
       <p style="color:var(--muted);font-size:0.95rem;">
-        「体力回復」と「カード3枚」の4つから<strong>2つ</strong>を選んでください。<br>
+        「体力回復」と「カード3枚」の4つから<strong>1つ</strong>を選んでください。<br>
         選択後、デッキをシャッフルして次の戦いへ進みます。
       </p>
-      <div class="pick-counter" id="pickCounter">あと 2 つ選択できます</div>
+      <div class="pick-counter" id="pickCounter">あと 1 つ選択できます</div>
       <div class="reward-cards" id="rewardChoices"></div>
       <div class="modal-actions">
         <button class="btn btn-secondary" id="skipRewardBtn">残りをスキップして進む</button>
@@ -500,8 +500,10 @@
       const e = state.enemy;
 
       // ボス戦（5戦目）はローテーション行動
+      // ボス戦（5戦目）はローテーション行動（5ターン中2回攻撃）
+      // ボス戦（5戦目）はローテーション行動（6ターン中3回攻撃）
       if (state.stage === 4) {
-        const step = e.turnCount % 4;
+        const step = e.turnCount % 6; // ← 6に変更
         if (step === 0) {
           state.enemyIntent = { type: "debuff_vuln_block", value: 2, block: e.blockVal };
         } else if (step === 1) {
@@ -509,10 +511,16 @@
           state.enemyIntent = { type: "attack", value: atk };
         } else if (step === 2) {
           state.enemyIntent = { type: "buff_block", value: e.buffVal, block: e.blockVal };
-        } else {
+        } else if (step === 3) {
+          const atk = Math.floor(Math.random() * (e.maxAtk - e.minAtk + 1)) + e.minAtk;
+          state.enemyIntent = { type: "attack", value: atk };
+        } else if (step === 4) {
           state.enemyIntent = { type: "debuff_weak_block", value: 2, block: e.blockVal };
+        } else {
+          const atk = Math.floor(Math.random() * (e.maxAtk - e.minAtk + 1)) + e.minAtk;
+          state.enemyIntent = { type: "attack", value: atk };
         }
-        e.turnCount += 1;
+        e.turnCount += 1; // ← 閉じカッコ } の外に出す
         return;
       }
 
@@ -711,7 +719,7 @@
       const counter = document.getElementById("pickCounter");
       container.innerHTML = "";
 
-      shufflePicksLeft = 2;
+      shufflePicksLeft = 1;
       counter.textContent = `あと ${shufflePicksLeft} つ選択できます`;
 
       const healAmount = Math.round(state.playerMaxHp * 0.3);
