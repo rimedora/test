@@ -479,6 +479,7 @@
         block: 0,
         buff: 0,
         vulnerable: 0
+        turnCount: 0
       };
       state.playerBlock = 0;
       state.playerBuff = 0;
@@ -497,6 +498,25 @@
 
     function rollEnemyIntent() {
       const e = state.enemy;
+
+      // ボス戦（5戦目）はローテーション行動
+      if (state.stage === 4) {
+        const step = e.turnCount % 4;
+        if (step === 0) {
+          state.enemyIntent = { type: "debuff_vuln_block", value: 2, block: e.blockVal };
+        } else if (step === 1) {
+          const atk = Math.floor(Math.random() * (e.maxAtk - e.minAtk + 1)) + e.minAtk;
+          state.enemyIntent = { type: "attack", value: atk };
+        } else if (step === 2) {
+          state.enemyIntent = { type: "buff_block", value: e.buffVal, block: e.blockVal };
+        } else {
+          state.enemyIntent = { type: "debuff_weak_block", value: 2, block: e.blockVal };
+        }
+        e.turnCount += 1;
+        return;
+      }
+
+      // 雑魚戦（1〜4戦目）は今まで通りランダム
       const r = Math.random();
       if (r < 0.5) {
         const atk = Math.floor(Math.random() * (e.maxAtk - e.minAtk + 1)) + e.minAtk;
@@ -638,6 +658,18 @@
       } else if (intent.type === "block") {
         state.enemy.block += intent.value;
         addLog(`${state.enemy.name}は身を固め、ブロックを${intent.value}得た！`);
+      } else if (intent.type === "buff_block") {
+        state.enemy.buff += intent.value;
+        state.enemy.block += intent.block;
+        addLog(`${state.enemy.name}は身を固めつつ力を溜めた！攻撃力+${intent.value}・ブロック+${intent.block}！`);
+      } else if (intent.type === "debuff_vuln_block") {
+        state.playerVulnerable += intent.value;
+        state.enemy.block += intent.block;
+        addLog(`${state.enemy.name}は防御しつつ呪いの波動！弱体化(${intent.value}T)・ブロック+${intent.block}！`);
+      } else if (intent.type === "debuff_weak_block") {
+        state.playerWeak += intent.value;
+        state.enemy.block += intent.block;
+        addLog(`${state.enemy.name}は防御しつつ威圧！脱力(${intent.value}T)・ブロック+${intent.block}！`);
       } else if (intent.type === "buff") {
         state.enemy.buff += intent.value;
         addLog(`${state.enemy.name}は力を溜めた！攻撃力が+${intent.value}上がった！`);
@@ -647,6 +679,12 @@
       } else if (intent.type === "debuff_weak") {
         state.playerWeak += intent.value;
         addLog(`${state.enemy.name}の威圧！プレイヤーに脱力(${intent.value}T / 与ダメ0.75倍)を付与された！`);
+      } else if (intent.type === "buff_block") {
+        intentText = `強化（攻撃力 +${intent.value}）＋ 防御（ブロック +${intent.block}）`;
+      } else if (intent.type === "debuff_vuln_block") {
+        intentText = `弱体化付与（${intent.value}T）＋ 防御（ブロック +${intent.block}）`;
+      } else if (intent.type === "debuff_weak_block") {
+        intentText = `脱力付与（${intent.value}T）＋ 防御（ブロック +${intent.block}）`;
       }
 
       if (state.playerHp <= 0) {
