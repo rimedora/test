@@ -301,7 +301,7 @@
         </div>
         <div class="hp-bar-bg"><div class="hp-bar-fill player" id="playerHpBar"></div></div>
         <div class="stats-row">
-          <span id="playerHpText">HP: 80 / 80</span>
+          <span id="playerHpText">HP: 64 / 80</span>
           <span id="playerBlockText">ブロック: 0</span>
         </div>
       </div>
@@ -479,6 +479,7 @@
       };
       state.playerBlock = 0;
       state.playerBuff = 0;
+      state.turnBuff = 0;
       state.activeKillers = [];
       state.drawPile = shuffle(state.masterDeck.map(c => ({ ...c })));
       state.hand = [];
