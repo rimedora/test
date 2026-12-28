@@ -388,29 +388,29 @@
     ];
 
     const REWARD_POOL = [
-      { name: "二連撃", cost: 1, type: "攻撃", dmg: 5, hits: 2, desc: "5ダメージを2回与える。" },
+      { name: "二連撃", cost: 1, type: "攻撃", dmg: 5, hits: 2, desc: "4ダメージを2回与える。" },
       { name: "鉄壁", cost: 2, type: "スキル", block: 12, desc: "ブロックを12得る。" },
       { name: "気合い", cost: 0, type: "スキル", turnBuff: 2, desc: "このターンの間、攻撃力+2。" },
       { name: "クイックドロー", cost: 1, type: "スキル", draw: 3, desc: "カードを3枚引く。" },
       { name: "ヘビーアタック", cost: 2, type: "攻撃", dmg: 15, desc: "15ダメージを与える。" },
-      { name: "攻守一体", cost: 1, type: "攻撃", dmg: 6, block: 5, desc: "6ダメージ与え、ブロックを5得る。" },
-      { name: "瞑想", cost: 0, type: "スキル", energy: 1, desc: "エナジーを1得る。" }
+      { name: "攻守一体", cost: 1, type: "攻撃", dmg: 5, block: 4, desc: "5ダメージ与え、ブロックを4得る。" },
+      { name: "瞑想", cost: 1, type: "スキル", energy: 2, desc: "エナジーを2得る。" }
     ];
 
     const NORMAL_ENEMIES = [
-      { name: "トレント", attr: "wood", hp: 36, minAtk: 6, maxAtk: 10, blockVal: 8, buffVal: 2 },
-      { name: "スライムナイト", attr: "water", hp: 34, minAtk: 5, maxAtk: 9, blockVal: 7, buffVal: 2 },
-      { name: "フレイムインプ", attr: "fire", hp: 30, minAtk: 7, maxAtk: 11, blockVal: 6, buffVal: 2 },
-      { name: "アイアンゴーレム", attr: "ore", hp: 42, minAtk: 6, maxAtk: 9, blockVal: 10, buffVal: 2 },
-      { name: "毒キノコ", attr: "wood", hp: 28, minAtk: 7, maxAtk: 10, blockVal: 6, buffVal: 2 },
-      { name: "ブリザードウルフ", attr: "water", hp: 35, minAtk: 6, maxAtk: 11, blockVal: 7, buffVal: 2 }
+      { name: "トレント", attr: "wood", hp: 45, minAtk: 7, maxAtk: 11, blockVal: 9, buffVal: 3 },
+      { name: "スライムナイト", attr: "water", hp: 43, minAtk: 6, maxAtk: 10, blockVal: 8, buffVal: 3 },
+      { name: "フレイムインプ", attr: "fire", hp: 39, minAtk: 8, maxAtk: 12, blockVal: 7, buffVal: 3 },
+      { name: "アイアンゴーレム", attr: "ore", hp: 51, minAtk: 7, maxAtk: 10, blockVal: 11, buffVal: 3 },
+      { name: "毒キノコ", attr: "wood", hp: 37, minAtk: 8, maxAtk: 11, blockVal: 7, buffVal: 3 },
+      { name: "ブリザードウルフ", attr: "water", hp: 44, minAtk: 7, maxAtk: 12, blockVal: 8, buffVal: 3 }
     ];
 
     const BOSS_ENEMIES = [
-      { name: "世界樹の守護者", attr: "wood", hp: 85, minAtk: 9, maxAtk: 15, blockVal: 14, buffVal: 3 },
-      { name: "リヴァイアサン", attr: "water", hp: 80, minAtk: 10, maxAtk: 16, blockVal: 12, buffVal: 3 },
-      { name: "インフェルノドラゴン", attr: "fire", hp: 78, minAtk: 11, maxAtk: 17, blockVal: 10, buffVal: 3 },
-      { name: "アダマンタイト巨兵", attr: "ore", hp: 92, minAtk: 9, maxAtk: 14, blockVal: 16, buffVal: 3 }
+      { name: "世界樹の守護者", attr: "wood", hp: 170, minAtk: 9, maxAtk: 15, blockVal: 14, buffVal: 3 },
+      { name: "リヴァイアサン", attr: "water", hp: 160, minAtk: 10, maxAtk: 16, blockVal: 12, buffVal: 3 },
+      { name: "インフェルノドラゴン", attr: "fire", hp: 156, minAtk: 11, maxAtk: 17, blockVal: 10, buffVal: 3 },
+      { name: "アダマンタイト巨兵", attr: "ore", hp: 184, minAtk: 9, maxAtk: 14, blockVal: 16, buffVal: 3 }
     ];
 
     let state = {};
