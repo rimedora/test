@@ -641,9 +641,12 @@
       } else if (intent.type === "buff") {
         state.enemy.buff += intent.value;
         addLog(`${state.enemy.name}は力を溜めた！攻撃力が+${intent.value}上がった！`);
-      } else if (intent.type === "debuff") {
+      } else if (intent.type === "debuff_vuln") {
         state.playerVulnerable += intent.value;
         addLog(`${state.enemy.name}の呪いの波動！プレイヤーに弱体化(${intent.value}T)を付与された！`);
+      } else if (intent.type === "debuff_weak") {
+        state.playerWeak += intent.value;
+        addLog(`${state.enemy.name}の威圧！プレイヤーに脱力(${intent.value}T / 与ダメ0.75倍)を付与された！`);
       }
 
       if (state.playerHp <= 0) {
@@ -653,6 +656,7 @@
 
       if (state.enemy.vulnerable > 0) state.enemy.vulnerable -= 1;
       if (state.playerVulnerable > 0) state.playerVulnerable -= 1;
+      if (state.playerWeak > 0) state.playerWeak -= 1;
 
       rollEnemyIntent();
       startPlayerTurn();
@@ -768,8 +772,11 @@
 
       document.getElementById("playerHpText").textContent = `HP: ${state.playerHp} / ${state.playerMaxHp}`;
       document.getElementById("playerHpBar").style.width = `${(state.playerHp / state.playerMaxHp) * 100}%`;
-      const pVulnText = state.playerVulnerable > 0 ? ` / 弱体化: 残り${state.playerVulnerable}T` : "";
-      document.getElementById("playerBlockText").textContent = `ブロック: ${state.playerBlock}${pVulnText}`;
+      const pDebuffs = [];
+      if (state.playerVulnerable > 0) pDebuffs.push(`弱体化: 残り${state.playerVulnerable}T`);
+      if (state.playerWeak > 0) pDebuffs.push(`脱力: 残り${state.playerWeak}T`);
+      const pDebuffText = pDebuffs.length > 0 ? ` / ${pDebuffs.join(" / ")}` : "";
+      document.getElementById("playerBlockText").textContent = `ブロック: ${state.playerBlock}${pDebuffText}`;
 
       const buffs = [];
       if (state.playerBuff > 0) buffs.push(`攻撃力+${state.playerBuff}`);
@@ -802,6 +809,8 @@
         intentText = `強化（攻撃力 +${intent.value}）`;
       } else if (intent.type === "debuff") {
         intentText = `弱体化付与（${intent.value}ターン）`;
+      } else if (intent.type === "debuff_weak") {
+        intentText = `脱力付与（${intent.value}ターン）`;
       }
       document.getElementById("enemyIntent").textContent = `次の行動: ${intentText}`;
 
