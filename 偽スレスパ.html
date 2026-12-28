@@ -390,9 +390,9 @@
     const REWARD_POOL = [
       { name: "二連撃", cost: 1, type: "攻撃", dmg: 5, hits: 2, desc: "5ダメージを2回与える。" },
       { name: "鉄壁", cost: 2, type: "スキル", block: 12, desc: "ブロックを12得る。" },
-      { name: "気合い", cost: 0, type: "スキル", turnbuff: 2, desc: "このターンの間、攻撃力+2。" },
+      { name: "気合い", cost: 0, type: "スキル", turnBuff: 2, desc: "このターンの間、攻撃力+2。" },
       { name: "クイックドロー", cost: 1, type: "スキル", draw: 3, desc: "カードを3枚引く。" },
-      { name: "ヘビーアタック", cost: 2, type: "攻撃", dmg: 18, desc: "15ダメージを与える。" },
+      { name: "ヘビーアタック", cost: 2, type: "攻撃", dmg: 15, desc: "15ダメージを与える。" },
       { name: "攻守一体", cost: 1, type: "攻撃", dmg: 6, block: 5, desc: "6ダメージ与え、ブロックを5得る。" },
       { name: "瞑想", cost: 0, type: "スキル", energy: 1, desc: "エナジーを1得る。" }
     ];
@@ -474,7 +474,7 @@
         ...baseEnemy,
         maxHp: baseEnemy.hp,
         hp: baseEnemy.hp,
-        block: 0
+        block: 0,
         vulnerable: 0
       };
       state.playerBlock = 0;
@@ -543,12 +543,12 @@
         addLog(`「${card.name}」でブロックを${card.block}得た。`);
       }
       if (card.buff) {
-        if (card.turnBuff) {
-          state.turnBuff += card.turnBuff;
-          addLog(`「${card.name}」でこのターンの間、攻撃力が+${card.turnBuff}上がった！`);
-        }
         state.playerBuff += card.buff;
         addLog(`「${card.name}」で攻撃力が+${card.buff}上がった！`);
+      }
+      if (card.turnBuff) {
+        state.turnBuff += card.turnBuff;
+        addLog(`「${card.name}」でこのターンの間、攻撃力が+${card.turnBuff}上がった！`);
       }
       if (card.draw) {
         drawCards(card.draw);
