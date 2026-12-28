@@ -365,7 +365,7 @@
       fire: { label: "炎", cls: "attr-fire" },
       ore: { label: "鉱石", cls: "attr-ore" }
     };
-    
+
     const ALL_POTIONS = [
       { id: "wood", name: "木特攻ポーション", desc: "この戦闘中、木属性へのダメージ1.25倍", type: "killer", target: "wood", multiplier: 1.25 },
       { id: "water", name: "水特攻ポーション", desc: "この戦闘中、水属性へのダメージ1.25倍", type: "killer", target: "water", multiplier: 1.25 },
@@ -638,7 +638,7 @@
       checkBattleEnd();
       render();
     }
-    
+
     function endPlayerTurn() {
       state.discardPile.push(...state.hand);
       state.hand = [];
