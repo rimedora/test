@@ -371,28 +371,28 @@
       { id: "water", name: "水特攻ポーション", desc: "この戦闘中、水属性へのダメージ1.25倍", type: "killer", target: "water", multiplier: 1.25 },
       { id: "fire", name: "炎特攻ポーション", desc: "この戦闘中、炎属性へのダメージ1.25倍", type: "killer", target: "fire", multiplier: 1.25 },
       { id: "ore", name: "鉱石特攻ポーション", desc: "この戦闘中、鉱石属性へのダメージ1.25倍", type: "killer", target: "ore", multiplier: 1.25 },
-      { id: "buff", name: "自己バフポーション", desc: "この戦闘中、攻撃力+3", type: "buff", value: 3 }
+      { id: "buff", name: "自己バフポーション", desc: "この戦闘中、攻撃力+2", type: "buff", value: 2 }
     ];
 
     const STARTER_DECK = [
-      { name: "ストライク", cost: 1, type: "攻撃", dmg: 6, desc: "6ダメージを与える。" },
-      { name: "ストライク", cost: 1, type: "攻撃", dmg: 6, desc: "6ダメージを与える。" },
-      { name: "ストライク", cost: 1, type: "攻撃", dmg: 6, desc: "6ダメージを与える。" },
-      { name: "ストライク", cost: 1, type: "攻撃", dmg: 6, desc: "6ダメージを与える。" },
-      { name: "ストライク", cost: 1, type: "攻撃", dmg: 6, desc: "6ダメージを与える。" },
-      { name: "ディフェンド", cost: 1, type: "スキル", block: 5, desc: "ブロックを5得る。" },
-      { name: "ディフェンド", cost: 1, type: "スキル", block: 5, desc: "ブロックを5得る。" },
-      { name: "ディフェンド", cost: 1, type: "スキル", block: 5, desc: "ブロックを5得る。" },
-      { name: "ディフェンド", cost: 1, type: "スキル", block: 5, desc: "ブロックを5得る。" },
-      { name: "強打", cost: 2, type: "攻撃", dmg: 12, desc: "12ダメージを与える。" }
+      { name: "ストライク", cost: 1, type: "攻撃", dmg: 5, desc: "5ダメージを与える。" },
+      { name: "ストライク", cost: 1, type: "攻撃", dmg: 5, desc: "5ダメージを与える。" },
+      { name: "ストライク", cost: 1, type: "攻撃", dmg: 5, desc: "5ダメージを与える。" },
+      { name: "ストライク", cost: 1, type: "攻撃", dmg: 5, desc: "5ダメージを与える。" },
+      { name: "ストライク", cost: 1, type: "攻撃", dmg: 5, desc: "5ダメージを与える。" },
+      { name: "ディフェンド", cost: 1, type: "スキル", block: 4, desc: "ブロックを4得る。" },
+      { name: "ディフェンド", cost: 1, type: "スキル", block: 4, desc: "ブロックを4得る。" },
+      { name: "ディフェンド", cost: 1, type: "スキル", block: 4, desc: "ブロックを4得る。" },
+      { name: "ディフェンド", cost: 1, type: "スキル", block: 4, desc: "ブロックを4得る。" },
+      { name: "強打", cost: 2, type: "攻撃", dmg: 10, vulnerable: 2, desc: "10ダメージ。敵に弱体化(被ダメ1.25倍)を2ターン付与。" }
     ];
 
     const REWARD_POOL = [
       { name: "二連撃", cost: 1, type: "攻撃", dmg: 5, hits: 2, desc: "5ダメージを2回与える。" },
-      { name: "鉄壁", cost: 2, type: "スキル", block: 14, desc: "ブロックを14得る。" },
-      { name: "気合い", cost: 1, type: "スキル", buff: 2, desc: "この戦闘中、攻撃力+2。" },
-      { name: "クイックドロー", cost: 1, type: "スキル", draw: 2, desc: "カードを2枚引く。" },
-      { name: "ヘビーアタック", cost: 2, type: "攻撃", dmg: 18, desc: "18ダメージを与える。" },
+      { name: "鉄壁", cost: 2, type: "スキル", block: 12, desc: "ブロックを12得る。" },
+      { name: "気合い", cost: 0, type: "スキル", turnbuff: 2, desc: "このターンの間、攻撃力+2。" },
+      { name: "クイックドロー", cost: 1, type: "スキル", draw: 3, desc: "カードを3枚引く。" },
+      { name: "ヘビーアタック", cost: 2, type: "攻撃", dmg: 18, desc: "15ダメージを与える。" },
       { name: "攻守一体", cost: 1, type: "攻撃", dmg: 6, block: 5, desc: "6ダメージ与え、ブロックを5得る。" },
       { name: "瞑想", cost: 0, type: "スキル", energy: 1, desc: "エナジーを1得る。" }
     ];
@@ -448,9 +448,10 @@
         stage: 0,
         enemies: stageEnemies,
         playerMaxHp: 80,
-        playerHp: 80,
+        playerHp: 64,
         playerBlock: 0,
         playerBuff: 0,
+        turnBuff: 0,
         activeKillers: [],
         energy: 3,
         maxEnergy: 3,
@@ -474,6 +475,7 @@
         maxHp: baseEnemy.hp,
         hp: baseEnemy.hp,
         block: 0
+        vulnerable: 0
       };
       state.playerBlock = 0;
       state.playerBuff = 0;
@@ -494,6 +496,7 @@
 
     function startPlayerTurn() {
       state.playerBlock = 0;
+      state.turnBuff = 0;
       state.energy = state.maxEnergy;
       drawCards(5);
       render();
@@ -521,20 +524,29 @@
       if (card.dmg) {
         const hits = card.hits || 1;
         const isKiller = state.activeKillers.includes(state.enemy.attr);
-        const multiplier = isKiller ? 1.25 : 1;
-        const perHitDmg = Math.round((card.dmg + state.playerBuff) * multiplier);
+        const isVulnerable = state.enemy.vulnerable > 0;
+        const killerMult = isKiller ? 1.25 : 1;
+        const vulnMult = isVulnerable ? 1.25 : 1;
+        const perHitDmg = Math.round((card.dmg + state.playerBuff + state.turnBuff) * killerMult * vulnMult);
 
         for (let i = 0; i < hits; i++) {
           state.enemy.hp = Math.max(0, state.enemy.hp - perHitDmg);
         }
-        const killerNote = isKiller ? "（特攻1.25倍！）" : "";
-        addLog(`「${card.name}」で${state.enemy.name}に${perHitDmg * hits}ダメージ${killerNote}`);
+        const notes = [];
+        if (isKiller) notes.push("特攻1.25倍");
+        if (isVulnerable) notes.push("弱体化1.25倍");
+        const noteText = notes.length > 0 ? `（${notes.join("・")}！）` : "";
+        addLog(`「${card.name}」で${state.enemy.name}に${perHitDmg * hits}ダメージ${noteText}`);
       }
       if (card.block) {
         state.playerBlock += card.block;
         addLog(`「${card.name}」でブロックを${card.block}得た。`);
       }
       if (card.buff) {
+        if (card.turnBuff) {
+          state.turnBuff += card.turnBuff;
+          addLog(`「${card.name}」でこのターンの間、攻撃力が+${card.turnBuff}上がった！`);
+        }
         state.playerBuff += card.buff;
         addLog(`「${card.name}」で攻撃力が+${card.buff}上がった！`);
       }
@@ -545,6 +557,10 @@
       if (card.energy) {
         state.energy += card.energy;
         addLog(`「${card.name}」でエナジーを${card.energy}得た。`);
+      }
+      if (card.vulnerable) {
+        state.enemy.vulnerable += card.vulnerable;
+        addLog(`${state.enemy.name}に弱体化を${card.vulnerable}ターン付与した！`);
       }
 
       checkBattleEnd();
@@ -585,6 +601,9 @@
       if (state.playerHp <= 0) {
         showEndModal("敗北…", `${state.stage + 1}戦目で倒れてしまった。もう一度挑戦しよう！`);
         return;
+      }
+      if (state.enemy.vulnerable > 0) {
+        state.enemy.vulnerable -= 1;
       }
 
       rollEnemyIntent();
@@ -706,6 +725,7 @@
       document.getElementById("playerBlockText").textContent = `ブロック: ${state.playerBlock}`;
       const buffs = [];
       if (state.playerBuff > 0) buffs.push(`攻撃力+${state.playerBuff}`);
+      if (state.turnBuff > 0) buffs.push(`今ターン攻撃力+${state.turnBuff}`);
       if (state.activeKillers.includes(state.enemy.attr)) buffs.push(`${ATTRS[state.enemy.attr].label}特攻1.25倍`);
       document.getElementById("playerBuffText").textContent = buffs.length > 0 ? buffs.join(" / ") : "バフなし";
 
@@ -716,7 +736,8 @@
       badge.className = `attr-badge ${ATTRS[e.attr].cls}`;
       document.getElementById("enemyHpText").textContent = `HP: ${e.hp} / ${e.maxHp}`;
       document.getElementById("enemyHpBar").style.width = `${(e.hp / e.maxHp) * 100}%`;
-      document.getElementById("enemyBlockText").textContent = `ブロック: ${e.block}`;
+      const vulnText = e.vulnerable > 0 ? ` / 弱体化: 残り${e.vulnerable}T` : "";
+      document.getElementById("enemyBlockText").textContent = `ブロック: ${e.block}${vulnText}`;
       document.getElementById("enemyIntent").textContent = `次の行動: 攻撃 ${state.enemyIntent} ダメージ`;
 
       document.getElementById("energyText").textContent = `エナジー: ${state.energy} / ${state.maxEnergy}`;
